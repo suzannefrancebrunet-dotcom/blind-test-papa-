@@ -26,7 +26,7 @@
   const say = (k, seed) => { const a = FX.LINES[k]; return a[Math.abs(seed | 0) % a.length]; };
   const persoArtist = artist => (window.PERSO && PERSO.artists[Deezer.norm(artist)]) || '';
   const av = (p, size) => (p && p.av ? Avatar.svg(p.av, size) : '');
-  const DEFAULT_TEAMS = [{ id: 'a', name: 'Équipe Rouge' }, { id: 'b', name: 'Équipe Bleue' }];
+  const DEFAULT_TEAMS = [{ id: 'a', name: 'Équipe Rouge' }, { id: 'b', name: 'Équipe Turquoise' }];
   const teamOf = (st, id) => (st.teams || []).find(t => t.id === id) || { id, name: '?' };
   const other = id => (id === 'a' ? 'b' : 'a');
   const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -63,16 +63,19 @@
     el.innerHTML = `<div class="nm">${esc(tm.name)}</div><div class="tx">${esc(f.text)}</div>`;
     document.body.appendChild(el); setTimeout(() => el.remove(), 4200);
   }
+const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div><div class="disc"></div><img src="img/eric.svg" alt="Éric" class="eric" id="eric"></div>`;
+  const ericTap = () => { const e = document.getElementById('eric'); if (e) e.onclick = () => { e.classList.remove('wave'); void e.offsetWidth; e.classList.add('wave'); toast('— Ça va, Éric ? — Impeccable de frein !'); }; };
   // ---------------------------------------------------------------- ACCUEIL
   function home() {
     $app.innerHTML = `<div class="center">
-      <img src="img/eric.svg" alt="" class="eric" id="eric">
-      <div class="marquee" id="title"><h1>Le Blind Test<br>d'Éric</h1></div>
+      <span class="onair">En direct</span>
+      ${hero()}
+      <div class="marquee" id="title"><span class="sub">Ce soir à table</span><h1>Le Blind Test<br>d'Éric</h1></div>
       <p class="catch">— Ça va, Éric ?<br>— Impeccable de frein.</p>
       <p class="dim">${DB.kind === 'demo' ? 'Mode démo (un seul appareil)' : ''}</p>
       <div class="card" style="width:min(460px,100%)">
         <label for="code">Rejoindre une partie</label>
-        <div class="row"><input id="code" class="grow" maxlength="4" placeholder="Code (ex. KLMR)" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;font-weight:900">
+        <div class="row"><input id="code" class="grow" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;font-weight:900">
         <button class="primary" id="join">Go</button></div>
       </div>
       <button class="ghost" id="host">Je suis le maître du jeu</button>
@@ -81,7 +84,7 @@
     document.getElementById('join').onclick = go;
     document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
     document.getElementById('host').onclick = () => { location.search = '?host'; };
-    document.getElementById('eric').onclick = e => { e.currentTarget.classList.remove('wave'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('wave'); toast('— Ça va, Éric ? — Impeccable de frein !'); };
+    ericTap();
     let taps = 0; document.getElementById('title').onclick = () => { if (++taps % 5 === 0) { toast(FX.pick(PERSO.secrets), 5000); FX.confetti(); } };
   }
 
@@ -139,7 +142,7 @@
       document.getElementById('refresh').onclick = e => loadTracks(e.currentTarget);
       if (!tracks.length || Date.now() - ((Deezer.cached() || {}).at || 0) > 6 * 3600e3) loadTracks(document.getElementById('refresh'));
       document.getElementById('create').onclick = async () => {
-        const names = [document.getElementById('ta').value.trim() || 'Équipe Rouge', document.getElementById('tb').value.trim() || 'Équipe Bleue'];
+        const names = [document.getElementById('ta').value.trim() || 'Équipe Rouge', document.getElementById('tb').value.trim() || 'Équipe Turquoise'];
         ls.set('bt-host-setup', { teams: names, opts });
         code = newCode();
         ls.set('bt-host-room', code);
@@ -224,7 +227,7 @@
         st.answer = { id: t.id || null, title: t.title, artist: t.artist || '', cover: t.cover || '', anecdote: (window.ANECDOTES || {})[t.id] || '', team: pd.team || null, pid: pd.pid || null, points: pd.points || 0 };
         if (pd.team) teamOf(st, pd.team).score = (teamOf(st, pd.team).score || 0) + (pd.points || 0);
         st.streak = pd.team ? (st.streak && st.streak.team === pd.team ? { team: pd.team, n: st.streak.n + 1 } : { team: pd.team, n: 1 }) : null;
-        if (pd.team) FX.confetti([pd.team === 'a' ? '#ff3b5c' : '#2f8bff', '#ffc83d', '#ffffff']);
+        if (pd.team) FX.confetti([pd.team === 'a' ? '#ff5532' : '#0f9c90', '#ffc83d', '#ffffff']);
         if (pd.pid) { const s = st.stats[pd.pid] || { ok: 0, best: null }; s.ok++; if (pd.ms != null && (s.best == null || pd.ms < s.best)) s.best = pd.ms; st.stats[pd.pid] = s; }
         st.round.status = 'revealed'; ui = { panel: null, q: '', pending: null }; beep('ok'); save();
       },
@@ -446,13 +449,16 @@
       DB.get(R + '/state').then(s => {
         if (!s) { $app.innerHTML = `<div class="center"><h2>Partie ${esc(code)} introuvable</h2><p class="dim">Vérifie le code auprès du maître du jeu.</p><button onclick="location.search=''">Retour</button></div>`; return; }
         $app.innerHTML = `<div class="center">
-          <h1>Le Blind Test<br>d'Éric</h1>
+          <span class="onair">En direct</span>
+          ${hero()}
+          <div class="marquee"><span class="sub">Partie ${esc(code)}</span><h1>Le Blind Test<br>d'Éric</h1></div>
+          <p class="catch">— Ça va, Éric ? — Impeccable de frein.</p>
           <div class="card" style="width:min(460px,100%);text-align:left">
             <label for="nm">Ton prénom</label><input id="nm" maxlength="16" value="${esc(name)}" autocomplete="given-name">
             <label>Ta tête</label>
             <div class="avedit"><div id="avprev"></div><div class="avrows" id="avrows"></div></div>
             <label>Ton équipe</label>
-            <div class="grid2"><button class="big team-a" style="background:var(--a);color:#fff" data-t="a">${esc(s.teams[0].name)}</button><button class="big team-b" style="background:var(--b);color:#fff" data-t="b">${esc(s.teams[1].name)}</button></div>
+            <div class="grid2"><button class="big team-a teambtn" data-t="a">${esc(s.teams[0].name)}</button><button class="big team-b teambtn" data-t="b">${esc(s.teams[1].name)}</button></div>
           </div></div>`;
         let myAv = ls.get('bt-av', null) || Avatar.random();
         const cats = [['s', 'Peau', Avatar.SKIN.map((c, i) => i === 5 ? 'Martien' : 'Teinte ' + (i + 1))], ['h', 'Chapeau', Avatar.HATS.map(x => x[0])], ['f', 'Visage', Avatar.FACE.map(x => x[0])], ['n', 'Cou', Avatar.NECK.map(x => x[0])], ['m', 'Bouche', ['Sourire', 'Bouche bée', 'Boudeur']]];
@@ -462,7 +468,7 @@
           document.querySelectorAll('[data-av]').forEach(b => (b.onclick = () => { const [k, d] = b.dataset.av.split(':'); const n = cats.find(c => c[0] === k)[2].length; myAv[k] = ((myAv[k] || 0) + +d + n) % n; ls.set('bt-av', myAv); paintAv(); }));
           document.getElementById('avrand').onclick = () => { myAv = Avatar.random(); ls.set('bt-av', myAv); paintAv(); };
         };
-        paintAv();
+        paintAv(); ericTap();
         $app.querySelectorAll('[data-t]').forEach(b => (b.onclick = async () => {
           const nm = document.getElementById('nm').value.trim();
           if (!nm) return toast('Écris ton prénom');
@@ -491,9 +497,9 @@
       const r = st.round || { n: 0, status: 'idle' };
       const players = st.players || {};
       if (st.phase === 'lobby') {
-        $app.innerHTML = `<div class="center team-${me.team}">${av(me, 120)}<span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1><p class="catch">Ça va ? Impeccable de frein.</p>${(PERSO.welcome[Deezer.norm(me.name)] ? `<div class="perso">${esc(PERSO.welcome[Deezer.norm(me.name)])}</div>` : '')}<p class="dim">La partie va bientôt commencer.</p>
+        $app.innerHTML = `<div class="center team-${me.team}">${hero(true)}<div class="row" style="justify-content:center;position:relative;z-index:3">${av(me, 90)}</div><span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1><p class="catch">Ça va ? Impeccable de frein.</p>${(PERSO.welcome[Deezer.norm(me.name)] ? `<div class="perso">${esc(PERSO.welcome[Deezer.norm(me.name)])}</div>` : '')}<p class="dim">La partie va bientôt commencer.</p>
           <button class="ghost" id="chg">Changer d'équipe</button></div>`;
-        document.getElementById('chg').onclick = () => DB.update(R + '/players/' + pid, { team: other(me.team) });
+        ericTap(); document.getElementById('chg').onclick = () => DB.update(R + '/players/' + pid, { team: other(me.team) });
         return;
       }
       if (st.phase === 'end') {
@@ -502,7 +508,7 @@
         return;
       }
       if (r.status === 'revealed') {
-        if (lastAnswer !== r.n + ':' + (st.answer && st.answer.title)) { lastAnswer = r.n + ':' + (st.answer && st.answer.title); vibrate([60, 40, 60]); beep('ok'); if (st.answer && st.answer.team === me.team) FX.confetti([me.team === 'a' ? '#ff3b5c' : '#2f8bff', '#ffc83d', '#ffffff']); }
+        if (lastAnswer !== r.n + ':' + (st.answer && st.answer.title)) { lastAnswer = r.n + ':' + (st.answer && st.answer.title); vibrate([60, 40, 60]); beep('ok'); if (st.answer && st.answer.team === me.team) FX.confetti([me.team === 'a' ? '#ff5532' : '#0f9c90', '#ffc83d', '#ffffff']); }
         $app.innerHTML = scoresBar(st) + `<div class="center">${revealHtml(st, false)}<p class="dim small">Prochain morceau dans un instant…</p></div>`;
         return;
       }
@@ -531,11 +537,11 @@
       const gold = r.golden ? '<p class="goldbadge display" style="font-size:22px">★ Titre gagnant ★</p>' : '';
       $app.innerHTML = scoresBar(st) + `<div class="center team-${me.team}">
         ${gold}<div class="status">${status}</div>
-        ${st.mode === 'buzzer' ? `<button class="buzzer" id="buzz" ${enabled ? '' : 'disabled'}>BUZZ</button>` : ''}
+        ${st.mode === 'buzzer' ? `<div class="buzzwrap ${enabled ? 'go' : 'off'}" id="bzw">${Array.from({ length: 20 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<button class="buzzer" id="buzz" ${enabled ? '' : 'disabled'}>BUZZ</button></div>` : ''}
         ${extra}${(r.hints || []).map(h => `<div class="hint">💡 ${esc(h)}</div>`).join('')}${jokerBtn}
         <p class="dim small">${esc(me.name)} · ${esc(team.name)}</p></div>`;
       const bz = document.getElementById('buzz');
-      if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.disabled = true; unlockAudio(); beep('buzz'); vibrate(80); send('buzz'); }, { once: true });
+      if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.disabled = true; bz.classList.add('hit'); const w = document.getElementById('bzw'); if (w) w.className = 'buzzwrap off'; unlockAudio(); beep('buzz'); vibrate(80); send('buzz'); }, { once: true });
       const jk = document.getElementById('joker');
       if (jk) jk.onclick = () => { jk.disabled = true; send('joker'); };
     }

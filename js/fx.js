@@ -18,7 +18,7 @@
     return `<svg class="vinyl ${spinning ? 'spin' : ''}" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="98" fill="#0b0a10"/>${grooves}
       <path d="M100 4 A96 96 0 0 1 190 70" stroke="#ffffff22" stroke-width="10" fill="none" stroke-linecap="round"/>
-      <circle cx="100" cy="100" r="34" fill="${label || '#ff3b5c'}"/><circle cx="100" cy="100" r="34" fill="url(#lg)"/>
+      <circle cx="100" cy="100" r="34" fill="${label || '#c21a3a'}"/><circle cx="100" cy="100" r="34" fill="url(#lg)"/>
       <defs><radialGradient id="lg"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></radialGradient></defs>
       <text x="100" y="97" text-anchor="middle" font-family="Bungee,sans-serif" font-size="11" fill="#fff">ÉRIC</text>
       <text x="100" y="111" text-anchor="middle" font-family="Nunito,sans-serif" font-size="7" font-weight="900" fill="#fff">RECORDS</text>
@@ -29,7 +29,7 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
     const ctx = c.getContext('2d'); const W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio;
-    const cols = colors || ['#ff3b5c', '#2f8bff', '#ffc83d', '#22c55e', '#ffffff'];
+    const cols = colors || ['#ff5532', '#0f9c90', '#ffc93c', '#fff3dc', '#c21a3a'];
     const ps = Array.from({ length: 140 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 26 * devicePixelRatio, vy: (-Math.random() * 22 - 8) * devicePixelRatio, r: (4 + Math.random() * 6) * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)] }));
     const t0 = performance.now();
     (function frame(t) {
