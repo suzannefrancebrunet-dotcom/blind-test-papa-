@@ -25,6 +25,7 @@
 
   const say = (k, seed) => { const a = FX.LINES[k]; return a[Math.abs(seed | 0) % a.length]; };
   const persoArtist = artist => (window.PERSO && PERSO.artists[Deezer.norm(artist)]) || '';
+  const av = (p, size) => (p && p.av ? Avatar.svg(p.av, size) : '');
   const DEFAULT_TEAMS = [{ id: 'a', name: 'Équipe Rouge' }, { id: 'b', name: 'Équipe Bleue' }];
   const teamOf = (st, id) => (st.teams || []).find(t => t.id === id) || { id, name: '?' };
   const other = id => (id === 'a' ? 'b' : 'a');
@@ -45,19 +46,29 @@
     const ans = st.answer; if (!ans) return '';
     const tm = ans.team ? teamOf(st, ans.team) : null;
     const who = ans.pid && st.players && st.players[ans.pid] ? st.players[ans.pid].name : '';
-    const winLine = tm ? `<div class="team-${tm.id}"><span class="teamtag">${esc(who ? who + ' · ' : '')}${esc(tm.name)} +${ans.points}</span></div>` : `<div class="dim">${esc(say('nobody', (st.round || {}).n))}</div>`;
+    const wp = ans.pid && st.players ? st.players[ans.pid] : null;
+    const winLine = tm ? `<div class="team-${tm.id} row" style="justify-content:center">${av(wp, 44)}<span class="teamtag">${esc(who ? who + ' · ' : '')}${esc(tm.name)} +${ans.points}</span></div>` : `<div class="dim">${esc(say('nobody', (st.round || {}).n))}</div>`;
     const anec = ans.anecdote ? `<div class="anec">💡 ${esc(ans.anecdote)}</div>` : '';
     const pa = persoArtist(ans.artist); const perso = pa ? `<div class="perso">${esc(pa)}</div>` : '';
     const sk = st.streak && st.streak.n >= 3 && tm && st.streak.team === tm.id ? `<div class="streak">🔥 ${esc(tm.name)} : ${st.streak.n} d'affilée, ${esc(say('streak', st.streak.n))} !</div>` : '';
     const img = ans.cover ? `<img src="${esc(ans.cover)}" alt="">` : '';
     const link = !forHost && ans.id ? `<a class="btn ghost" href="https://www.deezer.com/track/${encodeURIComponent(ans.id)}" target="_blank" rel="noopener">Écouter sur Deezer</a>` : '';
-    return `<div class="reveal">${img}<div class="t">${esc(ans.title)}</div><div class="a">${esc(ans.artist || '')}</div>${winLine}${sk}${anec}${perso}${link}</div>`;
+    return `<div class="reveal">${img}<div class="t">${esc(ans.artist || ans.title)}</div><div class="a">${esc(ans.artist ? ans.title : '')}</div>${winLine}${sk}${anec}${perso}${link}</div>`;
   }
 
+  function flashBanner(st, f) {
+    if (Date.now() - f.k > 8000) return;
+    const tm = teamOf(st, f.team);
+    const el = document.createElement('div'); el.className = 'flashban team-' + f.team;
+    el.innerHTML = `<div class="nm">${esc(tm.name)}</div><div class="tx">${esc(f.text)}</div>`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 4200);
+  }
   // ---------------------------------------------------------------- ACCUEIL
   function home() {
     $app.innerHTML = `<div class="center">
+      <img src="img/eric.svg" alt="" class="eric" id="eric">
       <div class="marquee" id="title"><h1>Le Blind Test<br>d'Éric</h1></div>
+      <p class="catch">— Ça va, Éric ?<br>— Impeccable de frein.</p>
       <p class="dim">${DB.kind === 'demo' ? 'Mode démo (un seul appareil)' : ''}</p>
       <div class="card" style="width:min(460px,100%)">
         <label for="code">Rejoindre une partie</label>
@@ -70,6 +81,7 @@
     document.getElementById('join').onclick = go;
     document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
     document.getElementById('host').onclick = () => { location.search = '?host'; };
+    document.getElementById('eric').onclick = e => { e.currentTarget.classList.remove('wave'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('wave'); toast('— Ça va, Éric ? — Impeccable de frein !'); };
     let taps = 0; document.getElementById('title').onclick = () => { if (++taps % 5 === 0) { toast(FX.pick(PERSO.secrets), 5000); FX.confetti(); } };
   }
 
@@ -202,8 +214,9 @@
         const r = st.round; const b = r.buzzes[0]; if (b) r.wrong.push(b.pid);
         r.status = 'open'; r.openedAt = DB.now(); r.buzzes = []; beep('ko'); save();
       },
-      correct() { const b = st.round.buzzes[0]; ui.pending = { team: b.team, pid: b.pid, ms: b.ms }; ui.panel = 'points'; render(); },
-      libre(team) { ui.pending = { team, pid: null }; ui.panel = team ? 'points' : 'search'; if (!team) ui.pending.points = 0; render(); },
+      // On cherche l'artiste : une bonne réponse vaut 1 point (multiplié pour un titre gagnant).
+      correct() { const b = st.round.buzzes[0]; ui.pending = { team: b.team, pid: b.pid, ms: b.ms }; act.points(1); },
+      libre(team) { ui.pending = { team, pid: null }; if (team) act.points(1); else { ui.pending.points = 0; ui.panel = 'search'; render(); } },
       nobody() { ui.pending = { team: null, pid: null, points: 0 }; ui.panel = 'search'; render(); },
       points(base) { ui.pending.points = base * (st.round.golden ? st.settings.goldX : 1); ui.panel = 'search'; render(); },
       reveal(t) {
@@ -215,6 +228,13 @@
         if (pd.pid) { const s = st.stats[pd.pid] || { ok: 0, best: null }; s.ok++; if (pd.ms != null && (s.best == null || pd.ms < s.best)) s.best = pd.ms; st.stats[pd.pid] = s; }
         st.round.status = 'revealed'; ui = { panel: null, q: '', pending: null }; beep('ok'); save();
       },
+      penalty(team, pts, label) {
+        const t = teamOf(st, team); t.score = (t.score || 0) + pts;
+        st.flash = { k: Date.now(), team, text: (pts > 0 ? '+' : '−') + Math.abs(pts) + ' pour ' + label };
+        beep(pts > 0 ? 'ok' : 'ko'); save();
+      },
+      hintStart() { ui.panel = ui.track ? 'hint' : 'hintpick'; render(); },
+      hint(text) { st.round.hints = (st.round.hints || []).concat(text); ui.panel = null; beep('tick'); save(); },
       adjust(team, d) { const t = teamOf(st, team); t.score = (t.score || 0) + d; save(); },
       end() { st.phase = 'end'; save(); },
       quit() { if (!window.confirmQuit) { window.confirmQuit = true; toast('Touche encore pour quitter la partie'); setTimeout(() => (window.confirmQuit = false), 3000); return; } DB.remove(R()); ls.set('bt-host-room', null); location.search = '?host'; },
@@ -225,7 +245,7 @@
     function playerList(team) {
       const list = Object.entries(players).filter(([, p]) => p.team === team);
       if (!list.length) return '<p class="dim small">Personne pour l\'instant</p>';
-      return list.map(([id, p]) => `<div class="player team-${team}"><span class="dot"></span><span class="grow">${esc(p.name)}</span><button class="chip" data-move="${esc(id)}">Changer d'équipe</button></div>`).join('');
+      return list.map(([id, p]) => `<div class="player team-${team}">${av(p, 40) || '<span class="dot"></span>'}<span class="grow">${esc(p.name)}</span><button class="chip" data-move="${esc(id)}">Changer d'équipe</button></div>`).join('');
     }
 
     function render() {
@@ -270,17 +290,17 @@
       if (st.mode === 'libre') {
         return `${FX.vinyl(true)}<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div><p class="dim">Lance la musique dans Deezer. Qui a trouvé ?</p>
           <div class="row" style="justify-content:center"><button class="big team-a" style="background:var(--a);color:#fff" data-a="libre" data-t="a">${esc(st.teams[0].name)}</button><button class="big team-b" style="background:var(--b);color:#fff" data-a="libre" data-t="b">${esc(st.teams[1].name)}</button></div>
-          <button class="ghost" data-a="nobody">Personne</button>${goldBtn()}`;
+          <div class="row" style="justify-content:center"><button class="ghost" data-a="nobody">Personne</button><button class="ghost" data-a="hintStart">💡 Indice</button></div>${hintsHtml()}${goldBtn()}`;
       }
       if (r.status === 'ready') {
         return `<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div>${FX.vinyl(false)}<p class="dim">Lance la musique dans Deezer, puis ouvre les buzzers.<br>Un buzz avant = faux départ !</p>${blocked}${lockLine}
-          <button class="primary big" data-a="open">Ouvrir les buzzers</button>${goldBtn()}`;
+          <button class="primary big" data-a="open">Ouvrir les buzzers</button>${hintsHtml()}${goldBtn()}`;
       }
       if (r.status === 'open') {
-        return `${FX.vinyl(true)}<div class="display huge">À vos buzzers !</div><p class="dim">${r.wrong.length ? 'Mauvaise réponse : tout le monde peut rebuzzer.' : 'En attente du premier buzz…'}</p>${blocked}${lockLine}<button class="ghost" data-a="nobody">Personne ne trouve</button>`;
+        return `${FX.vinyl(true)}<div class="display huge">À vos buzzers !</div><p class="dim">${r.wrong.length ? 'Mauvaise réponse : tout le monde peut rebuzzer.' : 'En attente du premier buzz…'}</p>${blocked}${lockLine}${hintsHtml()}<div class="row" style="justify-content:center"><button class="ghost" data-a="hintStart">💡 Donner un indice</button><button class="ghost" data-a="nobody">Personne ne trouve</button></div>`;
       }
       if (r.status === 'judging') {
-        const items = r.buzzes.map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span><span>${nm(b.pid)}</span><span class="ms">${esc(teamOf(st, b.team).name)} · ${(b.ms / 1000).toFixed(2)} s</span></div>`).join('');
+        const items = r.buzzes.map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span>${av(players[b.pid], i === 0 ? 56 : 36)}<span>${nm(b.pid)}</span><span class="ms">${esc(teamOf(st, b.team).name)} · ${(b.ms / 1000).toFixed(2)} s</span></div>`).join('');
         return `<div class="order">${items}</div>
           <div class="row" style="justify-content:center"><button class="ok big" data-a="correct">✅ Bonne réponse</button><button class="ko big" data-a="wrong">❌ Mauvaise</button></div>`;
       }
@@ -290,6 +310,7 @@
       const locks = Object.entries(st.round.lock || {}).filter(([, u]) => u > DB.now()).map(([pid, u]) => `${(players[pid] || {}).name || '?'} (${Math.ceil((u - DB.now()) / 1000)} s)`);
       return locks.length ? 'Faux départ : ' + locks.join(', ') : '';
     }
+    const hintsHtml = () => (st.round.hints || []).map(h => `<div class="hint">💡 ${esc(h)}</div>`).join('');
     const goldBtn = () => st.settings.goldMax ? `<button class="${st.round.golden ? 'gold' : 'ghost'}" data-a="golden">★ Titre gagnant (${st.goldUsed}/${st.settings.goldMax}) ×${st.settings.goldX}</button>` : '';
 
     function panelHtml() {
@@ -300,11 +321,29 @@
           <div class="row" style="margin-top:12px"><button class="big grow" data-pts="1">Artiste (+${x})</button><button class="big grow" data-pts="1">Titre (+${x})</button><button class="primary big grow" data-pts="2">Les deux (+${2 * x})</button></div>
           <button class="ghost" data-a="cancel" style="margin-top:10px">Retour</button></div>`;
       }
-      if (ui.panel === 'search') {
+      if (ui.panel === 'hint') {
+        const t = ui.track;
+        const words = (t.title || '').replace(/\(.*?\)|\[.*?\]/g, '').trim().split(/\s+/).filter(Boolean);
+        const initials = (t.artist || '').split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + '.').join(' ');
+        const mask = txt => { let out = txt; [t.title, t.artist].concat((t.artist || '').split(/\s+/)).filter(w => w && w.length > 2).forEach(w => { out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…'); }); return out; };
+        const opts = [
+          'L\'artiste commence par « ' + (t.artist || '?')[0].toUpperCase() + ' »',
+          'Initiales de l\'artiste : ' + initials,
+          'L\'artiste a un nom en ' + (t.artist || '').split(/\s+/).filter(Boolean).length + ' mot' + ((t.artist || '').split(/\s+/).filter(Boolean).length > 1 ? 's' : ''),
+          'Le titre de la chanson : « ' + t.title + ' »',
+        ].concat(t.album ? ['L\'album : « ' + t.album + ' »'] : []);
+        const an = (window.ANECDOTES || {})[t.id]; if (an) opts.push(mask(an));
+        return `<div class="card" style="width:100%;text-align:left"><h2>Indice pour « ${esc(t.title)} »</h2><p class="dim small">Touche un indice : il s'affiche sur tous les téléphones.</p>
+          <div class="results">${opts.map((o, i) => `<button class="res" data-hint="${i}"><span>${esc(o)}</span></button>`).join('')}</div>
+          <label for="hintfree">Ou ton propre indice</label><div class="row"><input id="hintfree" class="grow" placeholder="Ex. : on l'a dansée au mariage de tonton"><button class="primary" data-a="hintFree">Envoyer</button></div>
+          <div class="row" style="margin-top:10px"><button class="ghost" data-a="hintOther">Autre morceau</button><button class="ghost" data-a="cancel">Retour</button></div></div>`;
+      }
+      if (ui.panel === 'search' || ui.panel === 'hintpick') {
+        const quick = ui.panel === 'search' && ui.track ? `<button class="res" id="quick"><img src="${esc((ui.track.cover || '').replace('/500x500-', '/120x120-'))}" alt=""><span><span class="tt">Révéler : ${esc(ui.track.title)}</span><br><span class="aa">${esc(ui.track.artist)}</span></span></button>` : '';
         const tabs = [['', 'Toutes']].concat(Deezer.PLAYLISTS.map(p => [p.name, p.name])).map(([v, l]) => `<button class="chip ${plFilter === v ? 'on' : ''}" data-pl="${esc(v)}">${esc(l)}</button>`).join('');
-        return `<div class="card" style="width:100%;text-align:left"><h2>Quel morceau ?</h2>
+        return `<div class="card" style="width:100%;text-align:left"><h2>${ui.panel === 'hintpick' ? 'Indice : quel morceau passe ?' : 'Quel morceau passait ?'}</h2>${quick}
           <div class="tabs" style="margin:10px 0">${tabs}</div>
-          <input id="q" placeholder="Tape 2 ou 3 lettres du titre ou de l'artiste" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ui.q)}">
+          <input id="q" placeholder="2 ou 3 lettres de l'artiste ou du titre" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ui.q)}">
           <div class="results" id="results"></div>
           <div class="row" style="margin-top:10px"><button class="ghost" data-a="free">Afficher ce que j'ai tapé</button><button class="ghost" data-a="cancel">Retour</button></div></div>`;
       }
@@ -316,27 +355,44 @@
       const side = `<div class="card"><h2>Joueurs</h2>
           <div class="team-a" style="margin-top:10px"><div class="row"><span class="teamtag">${esc(st.teams[0].name)}</span><span class="dim small">${st.settings.jokers ? 'Jokers : ' + st.teams[0].jokers : ''}</span></div><div class="players" style="margin-top:6px">${playerStats('a')}</div></div>
           <div class="team-b" style="margin-top:14px"><div class="row"><span class="teamtag">${esc(st.teams[1].name)}</span><span class="dim small">${st.settings.jokers ? 'Jokers : ' + st.teams[1].jokers : ''}</span></div><div class="players" style="margin-top:6px">${playerStats('b')}</div></div>
+          <details class="pen" style="margin-top:16px"><summary><b>⚖️ Pénalités et bonus</b></summary>
+            ${['a', 'b'].map(t => `<div class="team-${t}" style="margin-top:10px"><span class="teamtag">${esc(teamOf(st, t).name)}</span><div class="chips" style="margin-top:6px">${PERSO.penalties.map((pn, i) => `<button class="chip" data-pen="${t}:${i}">${pn[0] > 0 ? '+' : '−'}${Math.abs(pn[0])} ${esc(pn[1])}</button>`).join('')}</div></div>`).join('')}
+            <label for="penlab">Motif libre</label><div class="row"><input id="penlab" class="grow" placeholder="pour avoir triché"><select id="penpts" style="width:90px">${[-5, -3, -2, -1, 1, 2, 3].map(v => `<option value="${v}" ${v === -1 ? 'selected' : ''}>${v > 0 ? '+' + v : v}</option>`).join('')}</select></div>
+            <div class="row" style="margin-top:8px"><button class="chip team-a" data-penfree="a">${esc(teamOf(st, 'a').name)}</button><button class="chip team-b" data-penfree="b">${esc(teamOf(st, 'b').name)}</button></div>
+          </details>
           <div class="row" style="margin-top:16px"><span class="dim small grow">Corriger le score</span>
             <button class="chip team-a" data-adj="a:-1">− ${esc(st.teams[0].name)}</button><button class="chip team-a" data-adj="a:1">+</button>
             <button class="chip team-b" data-adj="b:-1">− ${esc(st.teams[1].name)}</button><button class="chip team-b" data-adj="b:1">+</button></div>
           <div class="row" style="margin-top:16px;justify-content:space-between"><span class="dim small">Code : <b>${esc(code)}</b></span><button class="ghost" data-a="end">Fin de partie</button></div>
         </div>`;
+      const penOpen = !!document.querySelector('details.pen[open]');
+      const penLab = (document.getElementById('penlab') || {}).value || '';
       $app.innerHTML = scoresBar(st) + `<div class="host"><div class="card stage" id="stage">${stageHtml()}${panelHtml()}</div>${side}</div>`;
+      if (penOpen) { document.querySelector('details.pen').open = true; document.getElementById('penlab').value = penLab; }
+      showFlash();
       bindGame();
     }
+    let lastFlash = 0;
+    function showFlash() { const f = st.flash; if (f && f.k !== lastFlash) { const fresh = lastFlash !== 0 || Date.now() - f.k < 5000; lastFlash = f.k; if (fresh) flashBanner(st, f); } }
     function playerStats(team) {
       const list = Object.entries(players).filter(([, p]) => p.team === team);
       if (!list.length) return '<p class="dim small">Personne</p>';
-      return list.map(([id, p]) => { const s = st.stats[id]; return `<div class="player team-${team}"><span class="dot"></span><span class="grow">${esc(p.name)}</span><span class="dim small">${s ? s.ok + ' trouvé' + (s.ok > 1 ? 's' : '') : ''}</span></div>`; }).join('');
+      return list.map(([id, p]) => { const s = st.stats[id]; return `<div class="player team-${team}">${av(p, 36) || '<span class="dot"></span>'}<span class="grow">${esc(p.name)}</span><span class="dim small">${s ? s.ok + ' trouvé' + (s.ok > 1 ? 's' : '') : ''}</span></div>`; }).join('');
     }
     function bindGame() {
       $app.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => {
         const a = b.dataset.a;
         if (a === 'libre') return act.libre(b.dataset.t);
-        if (a === 'cancel') { ui = { panel: null, q: '', pending: null }; return render(); }
+        if (a === 'cancel') { ui = { panel: null, q: '', pending: null, track: ui.track }; return render(); }
+        if (a === 'hintOther') { ui.track = null; ui.panel = 'hintpick'; return render(); }
+        if (a === 'hintFree') { const v = (document.getElementById('hintfree') || {}).value || ''; if (!v.trim()) return toast('Écris ton indice'); return act.hint(v.trim()); }
         if (a === 'free') { const q = (document.getElementById('q') || {}).value || ''; if (!q.trim()) return toast('Tape le titre d\'abord'); return act.reveal({ title: q.trim(), artist: '' }); }
         act[a] && act[a]();
       }));
+      $app.querySelectorAll('[data-hint]').forEach(b => (b.onclick = () => act.hint(b.querySelector('span').textContent)));
+      const qk = document.getElementById('quick'); if (qk) qk.onclick = () => act.reveal(ui.track);
+      $app.querySelectorAll('[data-pen]').forEach(b => (b.onclick = () => { const [t, i] = b.dataset.pen.split(':'); const pn = PERSO.penalties[+i]; act.penalty(t, pn[0], pn[1]); }));
+      $app.querySelectorAll('[data-penfree]').forEach(b => (b.onclick = () => { const t = b.dataset.penfree; const lab = (document.getElementById('penlab') || {}).value || ''; const pts = +((document.getElementById('penpts') || {}).value || -1); if (!lab.trim()) return toast('Écris le motif'); act.penalty(t, pts, lab.trim()); }));
       $app.querySelectorAll('[data-pts]').forEach(b => (b.onclick = () => act.points(+b.dataset.pts)));
       $app.querySelectorAll('[data-adj]').forEach(b => (b.onclick = () => { const [t, d] = b.dataset.adj.split(':'); act.adjust(t, +d); }));
       $app.querySelectorAll('[data-pl]').forEach(b => (b.onclick = () => { plFilter = b.dataset.pl; ui.q = (document.getElementById('q') || {}).value || ''; render(); }));
@@ -347,7 +403,7 @@
           const res = Deezer.search(tracks, q.value, plFilter);
           const box = document.getElementById('results');
           box.innerHTML = res.map((t, i) => `<button class="res" data-i="${i}"><img src="${esc((t.cover || '').replace('/500x500-', '/120x120-'))}" alt="" loading="lazy"><span><span class="tt">${esc(t.title)}</span><br><span class="aa">${esc(t.artist)} · ${esc(t.pls.join(', '))}</span></span></button>`).join('') || (q.value.trim().length > 1 ? `<p class="dim">Aucun titre trouvé${tracks.length ? '' : ' (playlists pas chargées)'}.</p>` : '');
-          box.querySelectorAll('.res').forEach(b => (b.onclick = () => act.reveal(res[+b.dataset.i])));
+          box.querySelectorAll('.res').forEach(b => (b.onclick = () => { const t = res[+b.dataset.i]; if (ui.panel === 'hintpick') { ui.track = t; ui.panel = 'hint'; render(); } else act.reveal(t); }));
         };
         q.oninput = show; show(); q.focus();
       }
@@ -393,15 +449,26 @@
           <h1>Le Blind Test<br>d'Éric</h1>
           <div class="card" style="width:min(460px,100%);text-align:left">
             <label for="nm">Ton prénom</label><input id="nm" maxlength="16" value="${esc(name)}" autocomplete="given-name">
+            <label>Ta tête</label>
+            <div class="avedit"><div id="avprev"></div><div class="avrows" id="avrows"></div></div>
             <label>Ton équipe</label>
             <div class="grid2"><button class="big team-a" style="background:var(--a);color:#fff" data-t="a">${esc(s.teams[0].name)}</button><button class="big team-b" style="background:var(--b);color:#fff" data-t="b">${esc(s.teams[1].name)}</button></div>
           </div></div>`;
+        let myAv = ls.get('bt-av', null) || Avatar.random();
+        const cats = [['s', 'Peau', Avatar.SKIN.map((c, i) => i === 5 ? 'Martien' : 'Teinte ' + (i + 1))], ['h', 'Chapeau', Avatar.HATS.map(x => x[0])], ['f', 'Visage', Avatar.FACE.map(x => x[0])], ['n', 'Cou', Avatar.NECK.map(x => x[0])], ['m', 'Bouche', ['Sourire', 'Bouche bée', 'Boudeur']]];
+        const paintAv = () => {
+          document.getElementById('avprev').innerHTML = Avatar.svg(myAv, 120);
+          document.getElementById('avrows').innerHTML = cats.map(([k, lab, names]) => `<div class="avrow"><button class="chip" data-av="${k}:-1">‹</button><span><b>${lab}</b><br><span class="dim small">${esc(names[(myAv[k] || 0) % names.length])}</span></span><button class="chip" data-av="${k}:1">›</button></div>`).join('') + '<button class="chip" id="avrand">🎲 Au hasard</button>';
+          document.querySelectorAll('[data-av]').forEach(b => (b.onclick = () => { const [k, d] = b.dataset.av.split(':'); const n = cats.find(c => c[0] === k)[2].length; myAv[k] = ((myAv[k] || 0) + +d + n) % n; ls.set('bt-av', myAv); paintAv(); }));
+          document.getElementById('avrand').onclick = () => { myAv = Avatar.random(); ls.set('bt-av', myAv); paintAv(); };
+        };
+        paintAv();
         $app.querySelectorAll('[data-t]').forEach(b => (b.onclick = async () => {
           const nm = document.getElementById('nm').value.trim();
           if (!nm) return toast('Écris ton prénom');
           ls.set('bt-name', nm);
           if (!pid) { pid = Math.random().toString(36).slice(2, 10); idStore.set('bt-pid-' + code, pid); }
-          await DB.set(R + '/players/' + pid, { name: nm, team: b.dataset.t, at: DB.ts() });
+          await DB.set(R + '/players/' + pid, { name: nm, team: b.dataset.t, av: myAv, at: DB.ts() });
           listen();
         }));
       });
@@ -415,14 +482,16 @@
 
     const send = (type) => DB.push(R + '/inbox', { type, pid, round: st.round.n, t: DB.ts() });
 
+    let lastFlash = 0;
     function render() {
       if (!st || !me) return;
+      if (st.flash && st.flash.k !== lastFlash) { if (lastFlash !== 0 || Date.now() - st.flash.k < 5000) { flashBanner(st, st.flash); vibrate(150); } lastFlash = st.flash.k; }
       document.body.className = 'team-' + me.team + (st.round && st.round.golden && st.round.status !== 'revealed' ? ' golden-round' : '');
       const team = teamOf(st, me.team);
       const r = st.round || { n: 0, status: 'idle' };
       const players = st.players || {};
       if (st.phase === 'lobby') {
-        $app.innerHTML = `<div class="center team-${me.team}"><span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1>${(PERSO.welcome[Deezer.norm(me.name)] ? `<div class="perso">${esc(PERSO.welcome[Deezer.norm(me.name)])}</div>` : '')}<p class="dim">La partie va bientôt commencer.</p>
+        $app.innerHTML = `<div class="center team-${me.team}">${av(me, 120)}<span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1><p class="catch">Ça va ? Impeccable de frein.</p>${(PERSO.welcome[Deezer.norm(me.name)] ? `<div class="perso">${esc(PERSO.welcome[Deezer.norm(me.name)])}</div>` : '')}<p class="dim">La partie va bientôt commencer.</p>
           <button class="ghost" id="chg">Changer d'équipe</button></div>`;
         document.getElementById('chg').onclick = () => DB.update(R + '/players/' + pid, { team: other(me.team) });
         return;
@@ -452,7 +521,7 @@
         const first = buzzes[0];
         status = first ? (first.pid === pid ? say('first', r.n) : esc((players[first.pid] || {}).name || '?') + ' a buzzé en premier') : '';
         enabled = myRank < 0;
-        extra = `<div class="order">${buzzes.slice(0, 4).map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span><span>${esc((players[b.pid] || {}).name || '?')}</span><span class="ms">${(b.ms / 1000).toFixed(2)} s</span></div>`).join('')}</div>`;
+        extra = `<div class="order">${buzzes.slice(0, 4).map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span>${av(players[b.pid], i === 0 ? 48 : 32)}<span>${esc((players[b.pid] || {}).name || '?')}</span><span class="ms">${(b.ms / 1000).toFixed(2)} s</span></div>`).join('')}</div>`;
       }
       if (myRank >= 0 && r.status !== 'judging') enabled = false;
       if (lastStatus !== r.status + r.n && r.status === 'judging' && buzzes[0] && buzzes[0].pid === pid) vibrate(200);
@@ -463,7 +532,7 @@
       $app.innerHTML = scoresBar(st) + `<div class="center team-${me.team}">
         ${gold}<div class="status">${status}</div>
         ${st.mode === 'buzzer' ? `<button class="buzzer" id="buzz" ${enabled ? '' : 'disabled'}>BUZZ</button>` : ''}
-        ${extra}${jokerBtn}
+        ${extra}${(r.hints || []).map(h => `<div class="hint">💡 ${esc(h)}</div>`).join('')}${jokerBtn}
         <p class="dim small">${esc(me.name)} · ${esc(team.name)}</p></div>`;
       const bz = document.getElementById('buzz');
       if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.disabled = true; unlockAudio(); beep('buzz'); vibrate(80); send('buzz'); }, { once: true });

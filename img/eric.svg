@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440">
+  <!-- Caricature d'Éric : cheveux gris en arrière, grand sourire, barbe de trois jours, veste bleue, pochette, mains qui saluent. -->
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#ffd9bd"/><stop offset="1" stop-color="#e8a985"/></radialGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset="1" stop-color="#a9a9ad"/></linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fa6c4"/><stop offset="1" stop-color="#5d7597"/></linearGradient>
+    <pattern id="stub" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#b9b3ad"/><circle cx="5" cy="5" r="1.2" fill="#a8a29c"/></pattern>
+  </defs>
+  <!-- veste -->
+  <path d="M60 440 Q64 330 140 304 L200 330 L260 304 Q336 330 340 440 Z" fill="url(#jacket)"/>
+  <path d="M168 300 L200 372 L232 300 L222 296 L200 340 L178 296 Z" fill="#fff"/>
+  <path d="M140 304 L178 296 L200 372 L172 360 Z M260 304 L222 296 L200 372 L228 360 Z" fill="#4c6385"/>
+  <path d="M244 352 l30 -6 l2 12 l-30 6 Z" fill="#fff"/><path d="M246 352 l8 -10 l6 9 l7 -11 l6 10" fill="#fff"/>
+  <circle cx="152" cy="352" r="11" fill="#1d4ed8"/><circle cx="152" cy="352" r="7.5" fill="#fff"/><circle cx="152" cy="352" r="4" fill="#e03131"/>
+  <!-- mains -->
+  <g fill="url(#skin)" stroke="#c98a66" stroke-width="2">
+    <path d="M30 300 q-4 -40 6 -64 q6 -8 12 2 l2 30 l4 -46 q6 -10 13 0 l0 46 l6 -50 q7 -9 13 1 l-2 52 l8 -40 q7 -8 12 2 l-6 58 q14 -10 22 -4 q4 6 -6 14 q-26 30 -44 34 q-30 2 -40 -36 Z"/>
+    <path d="M370 300 q4 -40 -6 -64 q-6 -8 -12 2 l-2 30 l-4 -46 q-6 -10 -13 0 l0 46 l-6 -50 q-7 -9 -13 1 l2 52 l-8 -40 q-7 -8 -12 2 l6 58 q-14 -10 -22 -4 q-4 6 6 14 q26 30 44 34 q30 2 40 -36 Z"/>
+  </g>
+  <!-- cou -->
+  <path d="M168 270 L232 270 L230 310 L200 330 L170 310 Z" fill="#e8a985"/>
+  <!-- tête (grosse, carrée, un peu exagérée) -->
+  <path d="M112 150 Q108 70 200 64 Q292 70 288 150 L286 206 Q282 276 200 292 Q118 276 114 206 Z" fill="url(#skin)"/>
+  <!-- oreilles -->
+  <ellipse cx="104" cy="176" rx="16" ry="26" fill="#eaa883"/><ellipse cx="296" cy="176" rx="16" ry="26" fill="#eaa883"/>
+  <!-- barbe de trois jours -->
+  <path d="M118 196 Q122 284 200 292 Q278 284 282 196 Q270 236 236 240 Q200 226 164 240 Q130 236 118 196 Z" fill="url(#stub)" opacity=".95"/>
+  <!-- cheveux gris coiffés en arrière, volume sur le dessus, golfes dégarnis -->
+  <path d="M102 158 Q90 104 118 72 Q150 30 214 26 Q282 26 306 74 Q320 112 300 160 Q296 128 282 108 Q276 90 258 84 Q250 98 236 96 Q238 80 226 74 Q214 86 198 84 Q198 72 186 72 Q172 84 156 84 Q138 92 128 110 Q110 126 102 158 Z" fill="url(#hair)"/>
+  <path d="M128 92 Q170 44 236 40 M150 80 Q196 50 262 56 M176 76 Q222 58 282 82 M236 40 Q286 50 300 96" stroke="#909096" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M102 156 Q98 172 106 186 M300 156 Q304 172 296 186" stroke="#c4c4c9" stroke-width="11" stroke-linecap="round"/>
+  <!-- sourcils -->
+  <path d="M138 140 Q160 126 184 136" stroke="#9a9aa0" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M216 136 Q240 126 262 140" stroke="#9a9aa0" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- yeux rieurs -->
+  <ellipse cx="162" cy="164" rx="13" ry="9" fill="#fff"/><ellipse cx="238" cy="164" rx="13" ry="9" fill="#fff"/>
+  <circle cx="163" cy="165" r="6.5" fill="#4a5d6e"/><circle cx="237" cy="165" r="6.5" fill="#4a5d6e"/>
+  <circle cx="163" cy="165" r="3" fill="#111"/><circle cx="237" cy="165" r="3" fill="#111"/>
+  <circle cx="165" cy="162" r="1.6" fill="#fff"/><circle cx="239" cy="162" r="1.6" fill="#fff"/>
+  <path d="M148 168 Q162 178 176 168 M224 168 Q238 178 252 168" stroke="#d29a78" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M146 158 Q162 150 178 158 M222 158 Q238 150 254 158" stroke="#b07a5a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M140 170 l-7 4 M140 164 l-8 -1 M260 170 l7 4 M260 164 l8 -1" stroke="#d29a78" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- nez -->
+  <path d="M200 170 Q194 192 190 200 Q200 207 211 200" stroke="#c98a66" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- joues -->
+  <ellipse cx="146" cy="204" rx="18" ry="10" fill="#ff8f8f" opacity=".22"/><ellipse cx="254" cy="204" rx="18" ry="10" fill="#ff8f8f" opacity=".22"/>
+  <!-- grand sourire -->
+  <path d="M154 222 Q200 266 246 222 Q200 232 154 222 Z" fill="#7a1f1f"/>
+  <path d="M158 224 Q200 233 242 224 L239 234 Q200 242 161 234 Z" fill="#fff"/>
+  <path d="M154 222 Q200 266 246 222" stroke="#8a3a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M148 218 Q152 214 156 220 M252 218 Q248 214 244 220" stroke="#c98a66" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

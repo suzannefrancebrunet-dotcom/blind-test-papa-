@@ -102,3 +102,15 @@ body{background:
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:20}
 .stage{background:radial-gradient(ellipse 70% 60% at 50% 0%,#ffffff10,transparent 70%),var(--panel)}
 @media (prefers-reduced-motion:reduce){.vinyl.spin,.marquee::before{animation:none}}
+.catch{font-style:italic;color:var(--gold);font-weight:700;margin:0}
+.hint{background:#ffc83d22;border:2px dashed var(--gold);border-radius:14px;padding:10px 14px;font-weight:900;max-width:560px}
+.flashban{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:15;background:var(--team);color:#fff;border-radius:22px;padding:18px 26px;text-align:center;box-shadow:0 20px 60px #000c,0 0 0 4px #fff3;animation:pop .4s cubic-bezier(.2,1.4,.4,1);width:min(92vw,560px)}
+.flashban .nm{font-weight:900;opacity:.9}.flashban .tx{font-family:Bungee,sans-serif;font-size:clamp(22px,5vw,34px);line-height:1.15}
+.avatar{flex:none;border-radius:50%}
+.avedit{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.avrows{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px}
+.avrow{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center;line-height:1.2}
+.avrow .chip{padding:6px 0;font-size:20px}
+details.pen summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.eric{width:min(56vw,230px);height:auto;filter:drop-shadow(0 18px 30px #000a);cursor:pointer;margin-bottom:-26px;position:relative;z-index:1}
+.eric.wave{animation:wave .7s ease}@keyframes wave{25%{transform:rotate(-8deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
