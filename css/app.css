@@ -155,12 +155,12 @@ label{display:block;font-weight:900;margin:12px 0 6px;color:var(--gold);text-tra
 .marquee h1{color:var(--cream);text-shadow:0 3px 0 var(--a),0 6px 0 #3a0410,0 0 30px #ffc93c66}
 .marquee .sub{display:block;font-family:Bungee,sans-serif;font-size:13px;letter-spacing:4px;color:var(--gold);margin-bottom:6px}
 /* Éric sous les projecteurs : soleil qui tourne derrière lui */
-.hero{position:relative;width:min(70vw,290px);aspect-ratio:1;display:grid;place-items:center;margin-bottom:-34px;z-index:2}
+.hero{position:relative;width:min(70vw,290px);aspect-ratio:1;display:grid;place-items:center;margin-bottom:-28px;z-index:2}
 .hero .sun{position:absolute;inset:-18%;border-radius:50%;
   background:repeating-conic-gradient(#ffc93c55 0 9deg,transparent 9deg 18deg);
   -webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:spin 40s linear infinite}
 .hero .disc{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ff7a4a,#c21a3a 60%,#6b0f24);box-shadow:0 0 0 6px var(--gold),0 0 0 10px #3a1600,0 0 60px #ffc93c66}
-.eric{position:relative;width:96%;height:auto;filter:drop-shadow(0 14px 18px #0009);cursor:pointer;margin-top:-8%}
+.eric{position:relative;width:84%;aspect-ratio:1;object-fit:cover;border-radius:50%;cursor:pointer;box-shadow:0 0 0 6px var(--gold),0 0 0 10px #3a1600,0 0 0 13px #ffe07a,0 18px 40px #000c,0 0 60px #ffc93c66}
 .eric.wave{animation:wave .7s ease}@keyframes wave{25%{transform:rotate(-8deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
 .hero.sm{width:min(42vw,170px);margin-bottom:-22px}
 .vinyl{width:min(52vw,240px);height:auto;filter:drop-shadow(0 18px 30px #000a)}

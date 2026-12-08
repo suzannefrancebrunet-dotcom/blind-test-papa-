@@ -63,7 +63,7 @@
     el.innerHTML = `<div class="nm">${esc(tm.name)}</div><div class="tx">${esc(f.text)}</div>`;
     document.body.appendChild(el); setTimeout(() => el.remove(), 4200);
   }
-const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div><div class="disc"></div><img src="img/eric.svg" alt="Éric" class="eric" id="eric"></div>`;
+const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div><img src="img/eric.jpg" alt="Éric" class="eric" id="eric"></div>`;
   const ericTap = () => { const e = document.getElementById('eric'); if (e) e.onclick = () => { e.classList.remove('wave'); void e.offsetWidth; e.classList.add('wave'); toast('— Ça va, Éric ? — Impeccable de frein !'); }; };
   // ---------------------------------------------------------------- ACCUEIL
   function home() {
