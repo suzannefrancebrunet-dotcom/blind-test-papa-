@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test reconnaissance</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#111;color:#f3f3f3;padding:20px;max-width:640px;margin-inline:auto}
+h1{font-size:26px;margin:0 0 8px}label{display:block;margin-top:12px}
+input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff}
+button{font:inherit;padding:16px 22px;border-radius:12px;border:0;background:#0a84ff;color:#fff;margin-top:16px;width:100%;font-weight:700}
+button:disabled{opacity:.5}#res{margin-top:20px;padding:16px;border-radius:14px;background:#1c1c1c;min-height:80px}
+.big{font-size:22px;font-weight:700}.dim{opacity:.7;font-size:14px}#log{font-size:14px;margin-top:14px;white-space:pre-line}
+</style></head><body>
+<h1>Test : l'appli reconnaît-elle le morceau ?</h1>
+<ol>
+<li>Lance une chanson dans Deezer (sur cet appareil ou un autre à côté).</li>
+<li>Reviens ici et appuie sur « Écouter 8 secondes ». Autorise le micro.</li>
+<li>Regarde si le bon titre s'affiche et si Deezer a continué à jouer pendant l'écoute.</li>
+</ol>
+<label>Ta clé AudD (api_token, sur dashboard.audd.io)<input id="k" autocomplete="off" autocapitalize="off"></label>
+<button id="go">Écouter 8 secondes</button>
+<div id="res">En attente…</div>
+<p class="dim">Fais une capture du journal ci-dessous après 3 ou 4 essais.</p>
+<div id="log"></div>
+<script>{
+const $=id=>document.getElementById(id);
+try{$('k').value=localStorage.getItem('audd')||''}catch(e){}
+const log=t=>{$('log').textContent=new Date().toLocaleTimeString('fr-FR')+' — '+t+'\n'+$('log').textContent};
+$('go').onclick=async()=>{
+ const k=$('k').value.trim();try{localStorage.setItem('audd',k)}catch(e){}
+ $('go').disabled=true;$('res').textContent='Écoute en cours…';
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){$('res').textContent='Micro refusé ou indisponible : '+e.message;log('micro KO '+e.name);$('go').disabled=false;return}
+ const mime=['audio/mp4','audio/webm','audio/ogg'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+ const rec=new MediaRecorder(stream,mime?{mimeType:mime}:{});const parts=[];
+ rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+ rec.onstop=async()=>{
+  stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(parts,{type:rec.mimeType||mime});
+  $('res').textContent='Reconnaissance… ('+Math.round(blob.size/1024)+' Ko)';
+  const fd=new FormData();fd.append('api_token',k);fd.append('return','deezer');fd.append('file',blob,'extrait.'+((rec.mimeType||'').includes('mp4')?'m4a':'webm'));
+  const t0=Date.now();
+  try{const r=await fetch('https://api.audd.io/',{method:'POST',body:fd});const d=await r.json();const s=((Date.now()-t0)/1000).toFixed(1);
+   if(d.status==='success'&&d.result){$('res').innerHTML='';const a=document.createElement('div');a.className='big';a.textContent=d.result.title;const b=document.createElement('div');b.textContent=d.result.artist;const c=document.createElement('div');c.className='dim';c.textContent='Réponse en '+s+' s';$('res').append(a,b,c);log('OK : '+d.result.title+' — '+d.result.artist+' ('+s+' s)')}
+   else if(d.status==='success'){$('res').textContent='Pas reconnu.';log('pas reconnu ('+s+' s)')}
+   else{$('res').textContent='Erreur AudD : '+(d.error&&d.error.error_message||JSON.stringify(d));log('erreur AudD')}
+  }catch(e){$('res').textContent='Impossible de joindre AudD : '+e.message;log('réseau KO '+e.message)}
+  $('go').disabled=false};
+ rec.start();setTimeout(()=>rec.stop(),8000);
+};
+}</script>
+</body></html>
