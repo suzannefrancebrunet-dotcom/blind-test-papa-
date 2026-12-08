@@ -1,6 +1,6 @@
 // Petite couche d'accès aux données : Firebase Realtime Database, ou mode démo local (BroadcastChannel).
 (function(){
-  const cfg = window.FIREBASE_CONFIG;
+  const cfg = /[?&]demo\b/.test(location.search) ? null : window.FIREBASE_CONFIG;
   if (cfg && window.firebase) {
     firebase.initializeApp(cfg);
     const d = firebase.database();

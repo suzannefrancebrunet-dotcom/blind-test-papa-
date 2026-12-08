@@ -23,6 +23,8 @@
   }
   const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
+  const say = (k, seed) => { const a = FX.LINES[k]; return a[Math.abs(seed | 0) % a.length]; };
+  const persoArtist = artist => (window.PERSO && PERSO.artists[Deezer.norm(artist)]) || '';
   const DEFAULT_TEAMS = [{ id: 'a', name: 'Équipe Rouge' }, { id: 'b', name: 'Équipe Bleue' }];
   const teamOf = (st, id) => (st.teams || []).find(t => t.id === id) || { id, name: '?' };
   const other = id => (id === 'a' ? 'b' : 'a');
@@ -43,17 +45,19 @@
     const ans = st.answer; if (!ans) return '';
     const tm = ans.team ? teamOf(st, ans.team) : null;
     const who = ans.pid && st.players && st.players[ans.pid] ? st.players[ans.pid].name : '';
-    const winLine = tm ? `<div class="team-${tm.id}"><span class="teamtag">${esc(who ? who + ' · ' : '')}${esc(tm.name)} +${ans.points}</span></div>` : '<div class="dim">Personne n\'a trouvé</div>';
+    const winLine = tm ? `<div class="team-${tm.id}"><span class="teamtag">${esc(who ? who + ' · ' : '')}${esc(tm.name)} +${ans.points}</span></div>` : `<div class="dim">${esc(say('nobody', (st.round || {}).n))}</div>`;
     const anec = ans.anecdote ? `<div class="anec">💡 ${esc(ans.anecdote)}</div>` : '';
+    const pa = persoArtist(ans.artist); const perso = pa ? `<div class="perso">${esc(pa)}</div>` : '';
+    const sk = st.streak && st.streak.n >= 3 && tm && st.streak.team === tm.id ? `<div class="streak">🔥 ${esc(tm.name)} : ${st.streak.n} d'affilée, ${esc(say('streak', st.streak.n))} !</div>` : '';
     const img = ans.cover ? `<img src="${esc(ans.cover)}" alt="">` : '';
     const link = !forHost && ans.id ? `<a class="btn ghost" href="https://www.deezer.com/track/${encodeURIComponent(ans.id)}" target="_blank" rel="noopener">Écouter sur Deezer</a>` : '';
-    return `<div class="reveal">${img}<div class="t">${esc(ans.title)}</div><div class="a">${esc(ans.artist || '')}</div>${winLine}${anec}${link}</div>`;
+    return `<div class="reveal">${img}<div class="t">${esc(ans.title)}</div><div class="a">${esc(ans.artist || '')}</div>${winLine}${sk}${anec}${perso}${link}</div>`;
   }
 
   // ---------------------------------------------------------------- ACCUEIL
   function home() {
     $app.innerHTML = `<div class="center">
-      <h1>Le Blind Test<br>d'Éric</h1>
+      <div class="marquee" id="title"><h1>Le Blind Test<br>d'Éric</h1></div>
       <p class="dim">${DB.kind === 'demo' ? 'Mode démo (un seul appareil)' : ''}</p>
       <div class="card" style="width:min(460px,100%)">
         <label for="code">Rejoindre une partie</label>
@@ -66,6 +70,7 @@
     document.getElementById('join').onclick = go;
     document.getElementById('code').onkeydown = e => { if (e.key === 'Enter') go(); };
     document.getElementById('host').onclick = () => { location.search = '?host'; };
+    let taps = 0; document.getElementById('title').onclick = () => { if (++taps % 5 === 0) { toast(FX.pick(PERSO.secrets), 5000); FX.confetti(); } };
   }
 
   // ---------------------------------------------------------------- MAÎTRE DU JEU
@@ -205,6 +210,8 @@
         const pd = ui.pending || {};
         st.answer = { id: t.id || null, title: t.title, artist: t.artist || '', cover: t.cover || '', anecdote: (window.ANECDOTES || {})[t.id] || '', team: pd.team || null, pid: pd.pid || null, points: pd.points || 0 };
         if (pd.team) teamOf(st, pd.team).score = (teamOf(st, pd.team).score || 0) + (pd.points || 0);
+        st.streak = pd.team ? (st.streak && st.streak.team === pd.team ? { team: pd.team, n: st.streak.n + 1 } : { team: pd.team, n: 1 }) : null;
+        if (pd.team) FX.confetti([pd.team === 'a' ? '#ff3b5c' : '#2f8bff', '#ffc83d', '#ffffff']);
         if (pd.pid) { const s = st.stats[pd.pid] || { ok: 0, best: null }; s.ok++; if (pd.ms != null && (s.best == null || pd.ms < s.best)) s.best = pd.ms; st.stats[pd.pid] = s; }
         st.round.status = 'revealed'; ui = { panel: null, q: '', pending: null }; beep('ok'); save();
       },
@@ -230,7 +237,7 @@
     }
 
     function lobby() {
-      const url = baseUrl + '?r=' + code;
+      const url = baseUrl + '?r=' + code + (DB.kind === 'demo' ? '&demo' : '');
       let svg = '';
       try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { svg = ''; }
       const n = Object.keys(players).length;
@@ -261,16 +268,16 @@
       if (r.status === 'revealed') return revealHtml(st, true) + `<button class="primary big" data-a="next">Morceau suivant</button>`;
       if (ui.panel) return '';
       if (st.mode === 'libre') {
-        return `<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div><p class="dim">Lance la musique dans Deezer. Qui a trouvé ?</p>
+        return `${FX.vinyl(true)}<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div><p class="dim">Lance la musique dans Deezer. Qui a trouvé ?</p>
           <div class="row" style="justify-content:center"><button class="big team-a" style="background:var(--a);color:#fff" data-a="libre" data-t="a">${esc(st.teams[0].name)}</button><button class="big team-b" style="background:var(--b);color:#fff" data-a="libre" data-t="b">${esc(st.teams[1].name)}</button></div>
           <button class="ghost" data-a="nobody">Personne</button>${goldBtn()}`;
       }
       if (r.status === 'ready') {
-        return `<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div><p class="dim">Lance la musique dans Deezer, puis ouvre les buzzers.<br>Un buzz avant = faux départ !</p>${blocked}${lockLine}
+        return `<div class="display huge">Morceau ${r.n}${r.golden ? ' <span class="goldbadge">★</span>' : ''}</div>${FX.vinyl(false)}<p class="dim">Lance la musique dans Deezer, puis ouvre les buzzers.<br>Un buzz avant = faux départ !</p>${blocked}${lockLine}
           <button class="primary big" data-a="open">Ouvrir les buzzers</button>${goldBtn()}`;
       }
       if (r.status === 'open') {
-        return `<div class="display huge">À vos buzzers !</div><p class="dim">${r.wrong.length ? 'Mauvaise réponse : tout le monde peut rebuzzer.' : 'En attente du premier buzz…'}</p>${blocked}${lockLine}<button class="ghost" data-a="nobody">Personne ne trouve</button>`;
+        return `${FX.vinyl(true)}<div class="display huge">À vos buzzers !</div><p class="dim">${r.wrong.length ? 'Mauvaise réponse : tout le monde peut rebuzzer.' : 'En attente du premier buzz…'}</p>${blocked}${lockLine}<button class="ghost" data-a="nobody">Personne ne trouve</button>`;
       }
       if (r.status === 'judging') {
         const items = r.buzzes.map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span><span>${nm(b.pid)}</span><span class="ms">${esc(teamOf(st, b.team).name)} · ${(b.ms / 1000).toFixed(2)} s</span></div>`).join('');
@@ -410,12 +417,12 @@
 
     function render() {
       if (!st || !me) return;
-      document.body.className = 'team-' + me.team;
+      document.body.className = 'team-' + me.team + (st.round && st.round.golden && st.round.status !== 'revealed' ? ' golden-round' : '');
       const team = teamOf(st, me.team);
       const r = st.round || { n: 0, status: 'idle' };
       const players = st.players || {};
       if (st.phase === 'lobby') {
-        $app.innerHTML = `<div class="center team-${me.team}"><span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1><p class="dim">La partie va bientôt commencer.</p>
+        $app.innerHTML = `<div class="center team-${me.team}"><span class="teamtag">${esc(team.name)}</span><h1>Salut ${esc(me.name)} !</h1>${(PERSO.welcome[Deezer.norm(me.name)] ? `<div class="perso">${esc(PERSO.welcome[Deezer.norm(me.name)])}</div>` : '')}<p class="dim">La partie va bientôt commencer.</p>
           <button class="ghost" id="chg">Changer d'équipe</button></div>`;
         document.getElementById('chg').onclick = () => DB.update(R + '/players/' + pid, { team: other(me.team) });
         return;
@@ -426,7 +433,7 @@
         return;
       }
       if (r.status === 'revealed') {
-        if (lastAnswer !== r.n + ':' + (st.answer && st.answer.title)) { lastAnswer = r.n + ':' + (st.answer && st.answer.title); vibrate([60, 40, 60]); beep('ok'); }
+        if (lastAnswer !== r.n + ':' + (st.answer && st.answer.title)) { lastAnswer = r.n + ':' + (st.answer && st.answer.title); vibrate([60, 40, 60]); beep('ok'); if (st.answer && st.answer.team === me.team) FX.confetti([me.team === 'a' ? '#ff3b5c' : '#2f8bff', '#ffc83d', '#ffffff']); }
         $app.innerHTML = scoresBar(st) + `<div class="center">${revealHtml(st, false)}<p class="dim small">Prochain morceau dans un instant…</p></div>`;
         return;
       }
@@ -437,13 +444,13 @@
       const myRank = buzzes.findIndex(b => b.pid === pid);
       let status = '', enabled = false, extra = '';
       if (st.mode === 'libre') status = 'Mode libre : criez la réponse !';
-      else if (blocked) status = '🔒 Joker ! Ton équipe est bloquée pour ce morceau';
-      else if (lockLeft > 0) { status = 'Faux départ !'; extra = `<div class="lockout">${lockLeft}</div>`; }
-      else if (r.status === 'ready') { status = 'Attends la musique… (buzzer trop tôt = faux départ)'; enabled = true; }
-      else if (r.status === 'open') { status = (r.wrong || []).length ? 'Raté ! Tout le monde peut rebuzzer' : 'BUZZE !'; enabled = true; }
+      else if (blocked) status = '🔒 ' + say('joker', r.n);
+      else if (lockLeft > 0) { status = say('falseStart', r.n + (r.falseStarts || 0)); extra = `<div class="lockout">${lockLeft}</div>`; }
+      else if (r.status === 'ready') { status = say('waiting', r.n); enabled = true; }
+      else if (r.status === 'open') { status = (r.wrong || []).length ? say('wrong', r.n + r.wrong.length) : say('open', r.n); enabled = true; }
       else if (r.status === 'judging') {
         const first = buzzes[0];
-        status = first ? (first.pid === pid ? 'Tu as buzzé en premier ! Donne ta réponse' : esc((players[first.pid] || {}).name || '?') + ' a buzzé en premier') : '';
+        status = first ? (first.pid === pid ? say('first', r.n) : esc((players[first.pid] || {}).name || '?') + ' a buzzé en premier') : '';
         enabled = myRank < 0;
         extra = `<div class="order">${buzzes.slice(0, 4).map((b, i) => `<div class="it team-${b.team} ${i === 0 ? 'first' : ''}"><span class="rank">${i + 1}</span><span>${esc((players[b.pid] || {}).name || '?')}</span><span class="ms">${(b.ms / 1000).toFixed(2)} s</span></div>`).join('')}</div>`;
       }
