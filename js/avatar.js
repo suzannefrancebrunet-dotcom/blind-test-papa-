@@ -33,6 +33,21 @@
     ['Médaille d\'or', `<path d="M42 82 L50 94 L58 82" stroke="#2f8bff" stroke-width="5" fill="none"/><circle cx="50" cy="96" r="6" fill="#ffc83d" stroke="#c99400" stroke-width="1.5"/>`],
     ['Chaîne en or', `<path d="M30 84 Q50 100 70 84" stroke="#ffc83d" stroke-width="3" fill="none" stroke-dasharray="3 2"/><text x="50" y="99" font-family="Arial Black,Arial" font-size="8" text-anchor="middle" fill="#ffc83d">$</text>`]
   ];
+  // Cheveux : [nom, devant, derrière]. Couleur via « C ».
+  const HAIRCOL = [['Brun', '#4a2c17'], ['Noir', '#1b1b1b'], ['Blond', '#e8c25a'], ['Roux', '#c4541c'], ['Gris', '#b8b8be'], ['Blanc', '#f1f1f1'], ['Rose', '#ff6bb5'], ['Bleu', '#3d7dff'], ['Vert', '#2fc46b']];
+  const HAIR = [
+    ['Chauve', '', ''],
+    ['Court', '<path d="M26 52 Q22 24 50 22 Q78 24 74 52 Q72 38 62 33 Q50 30 38 33 Q28 38 26 52 Z" fill="C"/>', ''],
+    ['Raie sur le côté', '<path d="M25 56 Q20 22 52 20 Q80 22 76 54 Q72 34 58 30 Q42 34 30 42 Q27 47 25 56 Z" fill="C"/><path d="M58 30 Q48 24 36 30" stroke="#0003" stroke-width="2" fill="none"/>', ''],
+    ['Coiffé en arrière', '<path d="M26 54 Q20 20 52 16 Q82 18 76 54 Q74 36 66 30 Q52 24 38 30 Q30 38 26 54 Z" fill="C"/><path d="M34 30 Q50 18 70 26 M40 28 Q56 20 72 34" stroke="#0002" stroke-width="2" fill="none"/>', ''],
+    ['Banane rock', '<path d="M26 54 Q22 30 34 24 Q30 8 56 8 Q82 10 76 30 Q78 40 74 54 Q72 36 60 32 Q44 30 34 36 Q28 42 26 54 Z" fill="C"/>', ''],
+    ['Cheveux longs', '<path d="M26 54 Q22 22 50 20 Q78 22 74 54 Q70 34 50 32 Q30 34 26 54 Z" fill="C"/>', '<path d="M24 50 Q20 18 50 18 Q80 18 76 50 L80 92 Q70 96 66 82 L34 82 Q30 96 20 92 Z" fill="C"/>'],
+    ['Afro', '<path d="M26 54 Q24 30 50 28 Q76 30 74 54 Q70 40 50 38 Q30 40 26 54 Z" fill="C"/>', '<circle cx="50" cy="40" r="34" fill="C"/>'],
+    ['Crête punk', '<path d="M40 34 L36 6 L44 22 L48 2 L52 22 L58 4 L60 24 L68 10 L64 34 Z" fill="C"/>', ''],
+    ['Chignon', '<path d="M26 52 Q22 24 50 22 Q78 24 74 52 Q70 34 50 32 Q30 34 26 52 Z" fill="C"/>', '<circle cx="50" cy="16" r="11" fill="C"/>'],
+    ['Couettes', '<path d="M26 52 Q22 24 50 22 Q78 24 74 52 Q70 34 50 32 Q30 34 26 52 Z" fill="C"/>', '<ellipse cx="16" cy="54" rx="9" ry="16" fill="C"/><ellipse cx="84" cy="54" rx="9" ry="16" fill="C"/>'],
+    ['Mulet', '<path d="M26 52 Q22 24 50 22 Q78 24 74 52 Q72 38 62 33 Q50 30 38 33 Q28 38 26 52 Z" fill="C"/>', '<path d="M24 50 L22 84 Q30 88 34 78 L66 78 Q70 88 78 84 L76 50 Z" fill="C"/>']
+  ];
   const MOUTH = ['<path d="M41 70 Q50 78 59 70" stroke="#5a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>',
     '<ellipse cx="50" cy="72" rx="6" ry="5" fill="#5a2a1a"/>',
     '<path d="M40 72 Q50 66 60 72" stroke="#5a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>'];
@@ -41,16 +56,18 @@
     const s = SKIN[av.s % SKIN.length] || SKIN[0];
     const H = HATS[av.h] || HATS[0], hat = H[1], behind = H[2] || '', face = (FACE[av.f] || FACE[0])[1], neck = (NECK[av.n] || NECK[0])[1];
     const mouth = MOUTH[(av.m || 0) % MOUTH.length];
+    const hc = (HAIRCOL[av.k || 0] || HAIRCOL[0])[1], HR = HAIR[av.c || 0] || HAIR[0];
+    const hairF = HR[1].replace(/"C"/g, '"' + hc + '"'), hairB = HR[2].replace(/"C"/g, '"' + hc + '"');
     return `<svg class="avatar" viewBox="0 0 100 100" width="${size || 48}" height="${size || 48}" aria-hidden="true">
       <circle cx="50" cy="50" r="50" fill="var(--team,#3a3554)" opacity=".35"/>
-      ${behind}<rect x="34" y="78" width="32" height="22" rx="10" fill="${s}"/>
+      ${behind}${hairB}<rect x="34" y="78" width="32" height="22" rx="10" fill="${s}"/>
       <ellipse cx="50" cy="54" rx="24" ry="27" fill="${s}"/>
       <ellipse cx="25" cy="56" rx="4" ry="6" fill="${s}"/><ellipse cx="75" cy="56" rx="4" ry="6" fill="${s}"/>
       <circle cx="41" cy="51" r="3.2" fill="#1b1b1b"/><circle cx="59" cy="51" r="3.2" fill="#1b1b1b"/>
       <circle cx="40" cy="50" r="1" fill="#fff"/><circle cx="58" cy="50" r="1" fill="#fff"/>
       <path d="M50 54 Q47 61 51 62" stroke="#0003" stroke-width="2" fill="none"/>
-      ${mouth}${neck}${face}${hat}</svg>`;
+      ${hairF}${mouth}${neck}${face}${hat}</svg>`;
   }
-  const random = () => ({ s: Math.floor(Math.random() * (SKIN.length - 1)), h: 1 + Math.floor(Math.random() * (HATS.length - 1)), f: Math.floor(Math.random() * FACE.length), n: Math.floor(Math.random() * NECK.length), m: Math.floor(Math.random() * 3) });
-  window.Avatar = { svg, random, SKIN, HATS, FACE, NECK };
+  const random = () => ({ s: Math.floor(Math.random() * (SKIN.length - 1)), h: Math.random() < .5 ? 0 : 1 + Math.floor(Math.random() * (HATS.length - 1)), f: Math.floor(Math.random() * FACE.length), n: Math.floor(Math.random() * NECK.length), m: Math.floor(Math.random() * 3), c: Math.floor(Math.random() * HAIR.length), k: Math.floor(Math.random() * 6) });
+  window.Avatar = { svg, random, SKIN, HATS, FACE, NECK, HAIR, HAIRCOL };
 })();

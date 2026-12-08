@@ -115,7 +115,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       const saved = ls.get('bt-host-setup', {});
       const teams = saved.teams || DEFAULT_TEAMS.map(t => t.name);
       $app.innerHTML = `<div class="wrap">
-        <h1>Nouvelle partie</h1>
+        <div class="hosthead">${hero(true)}<div><span class="onair">En direct</span><h1>Nouvelle partie</h1></div></div>
         <div class="grid2" style="margin-top:16px">
           <div class="card team-a"><label><span class="teamtag">Équipe 1</span></label><input id="ta" value="${esc(teams[0])}"></div>
           <div class="card team-b"><label><span class="teamtag">Équipe 2</span></label><input id="tb" value="${esc(teams[1])}"></div>
@@ -177,7 +177,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       const p = players[ev.pid]; if (!p) return;
       if (ev.type === 'buzz') {
         if (st.phase !== 'playing' || st.mode !== 'buzzer' || ev.round !== r.n) return;
-        if (r.blocked === p.team) return;
+        if (r.blocked === ev.pid) return;
         const now = DB.now();
         if ((r.lock[ev.pid] || 0) > now) return;
         if (r.status === 'ready') {
@@ -193,9 +193,10 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       } else if (ev.type === 'joker') {
         if (st.phase !== 'playing') return;
         const tm = teamOf(st, p.team);
-        if (!(tm.jokers > 0) || r.blocked || !['ready', 'open'].includes(r.status)) return;
-        tm.jokers--; r.blocked = other(p.team); r.jokerBy = ev.pid;
-        save(); toast('JOKER ! ' + tm.name + ' bloque l\'autre équipe', 4000);
+        const target = players[ev.target];
+        if (!(tm.jokers > 0) || r.blocked || !target || target.team === p.team || !['ready', 'open'].includes(r.status)) return;
+        tm.jokers--; r.blocked = ev.target; r.jokerBy = ev.pid;
+        save(); toast('JOKER ! ' + p.name + ' bloque ' + target.name, 4000);
       }
     }
 
@@ -265,7 +266,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       try { const q = qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { svg = ''; }
       const n = Object.keys(players).length;
       $app.innerHTML = `<div class="wrap">
-        <div class="row"><h1 class="grow">Rejoignez la partie !</h1><button class="ghost" id="quit">Annuler</button></div>
+        <div class="row"><div class="hosthead grow">${hero(true)}<div><span class="onair">En direct</span><h1>Rejoignez la partie !</h1></div></div><button class="ghost" id="quit">Annuler</button></div>
         <div class="grid2" style="margin-top:14px;align-items:start">
           <div class="card center" style="padding:24px"><div class="qr">${svg}</div><p class="dim">Scannez avec l'appareil photo, ou allez sur<br><b>${esc(baseUrl.replace(/^https?:\/\//, ''))}</b> avec le code</p><div class="code">${esc(code)}</div></div>
           <div class="card">
@@ -277,7 +278,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
         <div class="row" style="margin-top:18px;justify-content:space-between"><span class="dim">Mode : ${st.mode === 'buzzer' ? 'buzzers' : 'libre'} · ${st.settings.goldMax ? st.settings.goldMax + ' titres gagnants ×' + st.settings.goldX : 'pas de titre gagnant'}</span>
         <button class="primary big" id="begin" ${n ? '' : 'disabled'}>C'est parti !</button></div>
       </div>`;
-      document.getElementById('begin').onclick = act.begin;
+      ericTap(); document.getElementById('begin').onclick = act.begin;
       document.getElementById('quit').onclick = act.quit;
       $app.querySelectorAll('[data-move]').forEach(b => (b.onclick = () => act.move(b.dataset.move)));
       DB.set(R() + '/state/players', players);
@@ -286,7 +287,8 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
     function stageHtml() {
       const r = st.round;
       const nm = pid => esc((players[pid] || {}).name || '?');
-      const blocked = r.blocked ? `<p class="team-${r.blocked}"><span class="teamtag">${esc(teamOf(st, r.blocked).name)} bloquée par un joker</span></p>` : '';
+      const bp = r.blocked && players[r.blocked];
+      const blocked = bp ? `<p class="team-${bp.team}"><span class="teamtag">🃏 ${esc(bp.name)} bloqué·e par un joker</span></p>` : '';
       const lockLine = `<p class="dim" id="locks">${esc(lockText())}</p>`;
       if (r.status === 'revealed') return revealHtml(st, true) + `<button class="primary big" data-a="next">Morceau suivant</button>`;
       if (ui.panel) return '';
@@ -461,7 +463,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
             <div class="grid2"><button class="big team-a teambtn" data-t="a">${esc(s.teams[0].name)}</button><button class="big team-b teambtn" data-t="b">${esc(s.teams[1].name)}</button></div>
           </div></div>`;
         let myAv = ls.get('bt-av', null) || Avatar.random();
-        const cats = [['s', 'Peau', Avatar.SKIN.map((c, i) => i === 5 ? 'Martien' : 'Teinte ' + (i + 1))], ['h', 'Chapeau', Avatar.HATS.map(x => x[0])], ['f', 'Visage', Avatar.FACE.map(x => x[0])], ['n', 'Cou', Avatar.NECK.map(x => x[0])], ['m', 'Bouche', ['Sourire', 'Bouche bée', 'Boudeur']]];
+        const cats = [['s', 'Peau', Avatar.SKIN.map((c, i) => i === 5 ? 'Martien' : 'Teinte ' + (i + 1))], ['c', 'Cheveux', Avatar.HAIR.map(x => x[0])], ['k', 'Couleur', Avatar.HAIRCOL.map(x => x[0])], ['h', 'Chapeau', Avatar.HATS.map(x => x[0])], ['f', 'Visage', Avatar.FACE.map(x => x[0])], ['n', 'Cou', Avatar.NECK.map(x => x[0])], ['m', 'Bouche', ['Sourire', 'Bouche bée', 'Boudeur']]];
         const paintAv = () => {
           document.getElementById('avprev').innerHTML = Avatar.svg(myAv, 120);
           document.getElementById('avrows').innerHTML = cats.map(([k, lab, names]) => `<div class="avrow"><button class="chip" data-av="${k}:-1">‹</button><span><b>${lab}</b><br><span class="dim small">${esc(names[(myAv[k] || 0) % names.length])}</span></span><button class="chip" data-av="${k}:1">›</button></div>`).join('') + '<button class="chip" id="avrand">🎲 Au hasard</button>';
@@ -486,7 +488,7 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       clearInterval(tickH); tickH = setInterval(() => { if (st && st.round && st.round.lock && st.round.lock[pid] > DB.now() - 1500) render(); }, 500);
     }
 
-    const send = (type) => DB.push(R + '/inbox', { type, pid, round: st.round.n, t: DB.ts() });
+    const send = (type, extra) => DB.push(R + '/inbox', Object.assign({ type, pid, round: st.round.n, t: DB.ts() }, extra || {}));
 
     let lastFlash = 0;
     function render() {
@@ -514,12 +516,12 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       }
       const now = DB.now();
       const lockLeft = Math.ceil(((r.lock || {})[pid] - now) / 1000);
-      const blocked = r.blocked === me.team;
+      const blocked = r.blocked === pid;
       const buzzes = r.buzzes || [];
       const myRank = buzzes.findIndex(b => b.pid === pid);
       let status = '', enabled = false, extra = '';
       if (st.mode === 'libre') status = 'Mode libre : criez la réponse !';
-      else if (blocked) status = '🔒 ' + say('joker', r.n);
+      else if (blocked) status = '🔒 ' + say('joker', r.n) + ((players[r.jokerBy] || {}).name ? ' (merci ' + esc(players[r.jokerBy].name) + ')' : '');
       else if (lockLeft > 0) { status = say('falseStart', r.n + (r.falseStarts || 0)); extra = `<div class="lockout">${lockLeft}</div>`; }
       else if (r.status === 'ready') { status = say('waiting', r.n); enabled = true; }
       else if (r.status === 'open') { status = (r.wrong || []).length ? say('wrong', r.n + r.wrong.length) : say('open', r.n); enabled = true; }
@@ -533,17 +535,24 @@ const hero = (sm) => `<div class="hero${sm ? ' sm' : ''}"><div class="sun"></div
       if (lastStatus !== r.status + r.n && r.status === 'judging' && buzzes[0] && buzzes[0].pid === pid) vibrate(200);
       lastStatus = r.status + r.n;
       const jokerBtn = st.settings && st.settings.jokers && team.jokers > 0 && !r.blocked && ['ready', 'open'].includes(r.status) && st.mode === 'buzzer'
-        ? `<button class="gold" id="joker">🃏 Joker (${team.jokers}) : bloquer l'autre équipe</button>` : '';
+        && Object.values(players).some(p => p.team !== me.team) ? `<button class="gold" id="joker">🃏 Joker (${team.jokers}) : bloquer un adversaire</button>` : '';
       const gold = r.golden ? '<p class="goldbadge display" style="font-size:22px">★ Titre gagnant ★</p>' : '';
       $app.innerHTML = scoresBar(st) + `<div class="center team-${me.team}">
         ${gold}<div class="status">${status}</div>
-        ${st.mode === 'buzzer' ? `<div class="buzzwrap ${enabled ? 'go' : 'off'}" id="bzw">${Array.from({ length: 20 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<button class="buzzer" id="buzz" ${enabled ? '' : 'disabled'}>BUZZ</button></div>` : ''}
+        ${st.mode === 'buzzer' ? `<div class="desk ${enabled ? 'go' : 'off'}${r.status === 'judging' && buzzes[0] && buzzes[0].pid === pid ? ' lit' : ''}" id="bzw"><div class="top"><div class="base"></div><button class="buzzer" id="buzz" ${enabled ? '' : 'disabled'}>BUZZ</button></div><div class="front"><div class="bulbs">${'<i></i>'.repeat(11)}</div><div class="plate">${esc(me.name)}</div><div class="tm">${esc(team.name)}</div></div></div>` : ''}
         ${extra}${(r.hints || []).map(h => `<div class="hint">💡 ${esc(h)}</div>`).join('')}${jokerBtn}
-        <p class="dim small">${esc(me.name)} · ${esc(team.name)}</p></div>`;
+        ${st.mode === 'buzzer' ? '' : `<p class="dim small">${esc(me.name)} · ${esc(team.name)}</p>`}</div>`;
       const bz = document.getElementById('buzz');
-      if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.disabled = true; bz.classList.add('hit'); const w = document.getElementById('bzw'); if (w) w.className = 'buzzwrap off'; unlockAudio(); beep('buzz'); vibrate(80); send('buzz'); }, { once: true });
+      if (bz) bz.addEventListener('pointerdown', e => { e.preventDefault(); if (bz.disabled) return; bz.disabled = true; bz.classList.add('hit'); const w = document.getElementById('bzw'); if (w) w.classList.replace('go', 'off'); unlockAudio(); beep('buzz'); vibrate(80); send('buzz'); }, { once: true });
       const jk = document.getElementById('joker');
-      if (jk) jk.onclick = () => { jk.disabled = true; send('joker'); };
+      if (jk) jk.onclick = () => {
+        const opp = Object.entries(players).filter(([, p]) => p.team !== me.team);
+        const m = document.createElement('div'); m.className = 'modal';
+        m.innerHTML = `<div class="card team-${other(me.team)}"><h2>Qui tu bloques ?</h2><p class="dim">Il ou elle ne pourra pas buzzer pendant ce morceau.</p><div class="players" style="margin-top:10px">${opp.map(([id, p]) => `<button class="player" data-tg="${esc(id)}" style="width:100%;justify-content:flex-start">${av(p, 40) || ''}<span class="grow" style="text-align:left">${esc(p.name)}</span></button>`).join('')}</div><button class="ghost" id="jkno" style="margin-top:12px;width:100%">Annuler</button></div>`;
+        document.body.appendChild(m);
+        m.querySelector('#jkno').onclick = () => m.remove();
+        m.querySelectorAll('[data-tg]').forEach(b => (b.onclick = () => { m.remove(); jk.disabled = true; send('joker', { target: b.dataset.tg }); }));
+      };
     }
 
     if (pid) DB.get(R + '/players/' + pid).then(v => { if (v) listen(); else { pid = null; join(); } });

@@ -8,7 +8,7 @@
     open: ['BUZZE !', 'À toi de jouer !', 'Ça te dit quelque chose ?', 'Vas-y, buzze !'],
     waiting: ['Attends la musique… (trop tôt = faux départ)', 'Prêt ? Attends que ça démarre…', 'Doigt sur le bouton… mais pas trop vite !'],
     first: ['Tu as buzzé en premier ! Donne ta réponse', 'À toi ! Tout le monde t\'écoute…', 'C\'est ton moment, réponds !'],
-    joker: ['JOKER ! Bloqués pour ce morceau', 'Joker ! Vous regardez les autres jouer…'],
+    joker: ['JOKER ! Tu es bloqué·e pour ce morceau', 'Joker ! Tu regardes les autres jouer…', 'Joker ! Interdit de buzzer, on t\'a eu'],
     golden: ['Titre gagnant : points multipliés !', 'Attention, ça rapporte gros !'],
     streak: ['en feu', 'intenable', 'on ne les arrête plus', 'en mode champions']
   };
