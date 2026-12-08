@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Last.fm</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#111;color:#f3f3f3;padding:20px;max-width:640px;margin-inline:auto}
+h1{font-size:26px;margin:0 0 8px}label{display:block;margin-top:12px}
+input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff}
+button{font:inherit;padding:12px 18px;border-radius:10px;border:0;background:#d51007;color:#fff;margin-top:14px}
+#now{margin-top:20px;padding:16px;border-radius:14px;background:#1c1c1c;min-height:90px}
+#now img{width:80px;height:80px;border-radius:8px;float:left;margin-right:14px}
+.big{font-size:22px;font-weight:700}.dim{opacity:.7;font-size:14px}
+#log{font-size:14px;margin-top:14px;white-space:pre-line}
+</style></head><body>
+<h1>Test : l'appli sait-elle ce que joue Deezer ?</h1>
+<p class="dim">Ton nom et ta clé restent dans ce téléphone, rien n'est envoyé ailleurs qu'à Last.fm.</p>
+<label>Ton nom d'utilisateur Last.fm<input id="u" autocomplete="off" autocapitalize="off"></label>
+<label>Ta clé API Last.fm<input id="k" autocomplete="off" autocapitalize="off"></label>
+<button id="go">Commencer à écouter</button>
+<div id="now">En attente…</div>
+<p class="dim">Ensuite : lance une chanson dans Deezer, reviens ici, et regarde au bout de combien de secondes elle apparaît. Change de chanson dans Deezer et recommence. Fais une capture avec le journal ci-dessous.</p>
+<div id="log"></div>
+<script>{
+const $=id=>document.getElementById(id);
+try{$('u').value=localStorage.getItem('lfu')||'';$('k').value=localStorage.getItem('lfk')||''}catch(e){}
+let last=null,timer=null,n=0;
+function jsonp(url){return new Promise((res,rej)=>{const cb='cb'+(++n);window[cb]=d=>{res(d);delete window[cb];s.remove()};const s=document.createElement('script');s.src=url+'&callback='+cb;s.onerror=()=>rej(new Error('jsonp'));document.head.appendChild(s);setTimeout(()=>rej(new Error('délai')),8000)})}
+async function get(url){try{const r=await fetch(url);return await r.json()}catch(e){return jsonp(url)}}
+function log(t){const d=new Date();$('log').textContent=d.toLocaleTimeString('fr-FR')+' — '+t+'\n'+$('log').textContent}
+async function poll(){
+ const u=$('u').value.trim(),k=$('k').value.trim();
+ const url='https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&format=json&limit=1&user='+encodeURIComponent(u)+'&api_key='+encodeURIComponent(k);
+ try{const d=await get(url);
+  if(d.error){$('now').textContent='Erreur Last.fm : '+d.message;return}
+  const t=[].concat(d.recenttracks.track)[0];if(!t){$('now').textContent='Aucun titre écouté pour l\'instant.';return}
+  const playing=t['@attr']&&t['@attr'].nowplaying==='true';
+  const id=t.name+'|'+t.artist['#text'];
+  const img=(t.image||[]).slice(-1)[0];
+  $('now').innerHTML='';if(img&&img['#text']){const i=new Image();i.src=img['#text'];$('now').append(i)}
+  const a=document.createElement('div');a.className='big';a.textContent=t.name;
+  const b=document.createElement('div');b.textContent=t.artist['#text'];
+  const c=document.createElement('div');c.className='dim';c.textContent=playing?'▶ En cours de lecture':'Dernier titre écouté (pas en cours)';
+  $('now').append(a,b,c);
+  const key=id+(playing?'*':'');if(key!==last){log((playing?'EN COURS : ':'dernier : ')+t.name+' — '+t.artist['#text']);last=key}
+ }catch(e){$('now').textContent='Impossible de joindre Last.fm ('+e.message+')'}
+}
+$('go').onclick=()=>{try{localStorage.setItem('lfu',$('u').value.trim());localStorage.setItem('lfk',$('k').value.trim())}catch(e){}
+ clearInterval(timer);last=null;log('Écoute démarrée (vérification toutes les 3 s)');poll();timer=setInterval(poll,3000)};
+}</script>
+</body></html>
