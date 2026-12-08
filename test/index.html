@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test lecteur Deezer</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#111;color:#f3f3f3;padding:20px;max-width:640px;margin-inline:auto}
+h1{font-size:26px;margin:0 0 8px}ol{padding-left:20px}iframe{width:100%;height:300px;border:0;border-radius:12px;margin:16px 0}
+button{font:inherit;padding:12px 18px;border-radius:10px;border:0;background:#a238ff;color:#fff;margin:4px 4px 0 0}
+#t{font-size:40px;font-variant-numeric:tabular-nums;margin:8px 0}
+.ok{background:#1f8f4e}.ko{background:#c0392b}#res{margin-top:12px;font-weight:600}
+</style></head><body>
+<h1>Test : le morceau passe-t-il en entier ?</h1>
+<ol>
+<li>Dans Safari, connecte-toi d'abord sur <a style="color:#c9a6ff" href="https://www.deezer.com/login" target="_blank">deezer.com</a> (compte Premium), puis reviens ici.</li>
+<li>Appuie sur lecture dans le lecteur ci-dessous, et sur « Démarrer le chrono ».</li>
+<li>Attends 40 secondes : la musique continue-t-elle ?</li>
+</ol>
+<iframe id="w" allow="encrypted-media; clipboard-write" src="https://widget.deezer.com/widget/dark/track/3135556"></iframe>
+<button id="go">Démarrer le chrono</button>
+<div id="t">0 s</div>
+<p>Après 40 s, la musique…</p>
+<button class="ok" data-r="Ça continue : lecture complète OK">continue</button>
+<button class="ko" data-r="S'est arrêtée vers 30 s : extraits seulement">s'est arrêtée vers 30 s</button>
+<div id="res"></div>
+<p style="opacity:.7;font-size:14px">Titre de test : Harder, Better, Faster, Stronger (Daft Punk). Fais une capture de cette page avec le résultat et envoie-la.</p>
+<script>{let s=0,h;document.getElementById('go').onclick=()=>{clearInterval(h);s=0;h=setInterval(()=>{s++;document.getElementById('t').textContent=s+' s'},1000)};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{document.getElementById('res').textContent=b.dataset.r+' — '+navigator.userAgent})}</script>
+</body></html>
